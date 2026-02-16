@@ -1,0 +1,136 @@
+# Example values.yaml for WiseMapping with OAuth2 authentication
+# This file demonstrates how to configure OAuth2 authentication with various providers
+
+# WiseMapping configuration
+wisemapping:
+  config:
+    spring:
+      security:
+        oauth2:
+          client:
+            # Example: Google OAuth2 configuration
+            google:
+              enabled: true
+              client-id: "your-google-client-id.apps.googleusercontent.com"
+              client-secret: "your-google-client-secret"
+              scope: "openid,profile,email"
+              redirect-uri: "https://wisemapping.yourdomain.com/login/oauth2/code/google"
+              client-name: "Google"
+              authorization-grant-type: "authorization_code"
+            
+            # Example: GitHub OAuth2 configuration
+            github:
+              enabled: true
+              client-id: "your-github-client-id"
+              client-secret: "your-github-client-secret"
+              scope: "user:email"
+              redirect-uri: "https://wisemapping.yourdomain.com/login/oauth2/code/github"
+              client-name: "GitHub"
+              authorization-grant-type: "authorization_code"
+            
+            # Example: Microsoft Azure AD configuration
+            azure:
+              enabled: true
+              client-id: "your-azure-client-id"
+              client-secret: "your-azure-client-secret"
+              scope: "openid,profile,email"
+              redirect-uri: "https://wisemapping.yourdomain.com/login/oauth2/code/azure"
+              client-name: "Microsoft"
+              authorization-grant-type: "authorization_code"
+          
+          provider:
+            google:
+              authorization-uri: "https://accounts.google.com/o/oauth2/v2/auth"
+              token-uri: "https://oauth2.googleapis.com/token"
+              user-info-uri: "https://openidconnect.googleapis.com/v1/userinfo"
+              jwk-set-uri: "https://www.googleapis.com/oauth2/v3/certs"
+              issuer-uri: "https://accounts.google.com"
+              user-name-attribute: "email"
+            
+            github:
+              authorization-uri: "https://github.com/login/oauth/authorize"
+              token-uri: "https://github.com/login/oauth/access_token"
+              user-info-uri: "https://api.github.com/user"
+              user-name-attribute: "login"
+            
+            azure:
+              authorization-uri: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+              token-uri: "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+              user-info-uri: "https://graph.microsoft.com/oidc/userinfo"
+              jwk-set-uri: "https://login.microsoftonline.com/common/discovery/v2.0/keys"
+              issuer-uri: "https://login.microsoftonline.com/common/v2.0"
+              user-name-attribute: "email"
+    
+    app:
+      # Admin user configuration
+      admin:
+        user: "admin@yourdomain.com"
+      
+      # Security configuration
+      security:
+        oauth2:
+          enabled: true
+          # You can configure multiple providers and users can choose which one to use
+      
+      # Site configuration
+      site:
+        ui-base-url: "https://wisemapping.yourdomain.com"
+        api-base-url: "https://wisemapping.yourdomain.com"
+
+# Ingress configuration with TLS
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/tls-acme: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  hosts:
+    - host: wisemapping.yourdomain.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: wisemapping-tls
+      hosts:
+        - wisemapping.yourdomain.com
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+  name: "wisemapping-postgresql"
+  instances: 1
+  database: "wisemapping"
+  username: "wisemapping"
+  storage:
+    size: "10Gi"
+
+# Security note:
+# For production deployments, store OAuth2 client secrets in Kubernetes secrets:
+#
+# 1. Create secrets for OAuth2 providers:
+#    kubectl create secret generic wisemapping-oauth2-secrets \
+#      --from-literal=google-client-secret=your-google-secret \
+#      --from-literal=github-client-secret=your-github-secret \
+#      --from-literal=azure-client-secret=your-azure-secret
+#
+# 2. Remove the client-secret values from this file
+#
+# 3. The Helm chart will automatically use the secrets when they exist
+#
+# OAuth2 Provider Setup Instructions:
+#
+# Google:
+# 1. Go to Google Cloud Console > APIs & Services > Credentials
+# 2. Create OAuth 2.0 Client ID
+# 3. Add authorized redirect URI: https://wisemapping.yourdomain.com/login/oauth2/code/google
+#
+# GitHub:
+# 1. Go to GitHub Settings > Developer settings > OAuth Apps
+# 2. Create new OAuth App
+# 3. Set Authorization callback URL: https://wisemapping.yourdomain.com/login/oauth2/code/github
+#
+# Microsoft Azure:
+# 1. Go to Azure Portal > Azure Active Directory > App registrations
+# 2. Create new registration
+# 3. Add redirect URI: https://wisemapping.yourdomain.com/login/oauth2/code/azure

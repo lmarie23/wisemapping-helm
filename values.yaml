@@ -1,0 +1,239 @@
+# Default values for wisemapping.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+# Namespace where the application will be deployed
+# Leave empty to use the default namespace or the one specified during installation
+namespace: ""
+
+image:
+  repository: wisemapping/wisemapping
+  pullPolicy: IfNotPresent
+  tag: "6.0.6"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to add to the service account
+  annotations: {}
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+    # kubernetes.io/ingress.class: nginx
+    # kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: wisemapping.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: wisemapping-tls
+  #    hosts:
+  #      - wisemapping.local
+
+# Note: Exposition operator support has been removed as it was vendor-specific
+# For load balancer configuration, use standard Kubernetes services or ingress controllers
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80
+  # targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# WiseMapping specific configuration
+wisemapping:
+  # Java options for the application
+  javaOpts: "-Xmx1024m -Xms512m"
+  
+  # Data directory for logs (will be mounted as emptyDir)
+  dataDir: "/var/log/supervisor"
+  
+  # Application configuration
+  config:
+    spring:
+      # Security configuration for OAuth2 (optional)
+      # Uncomment and configure if you want to use OAuth2 authentication
+      # security:
+      #   oauth2:
+      #     client:
+      #       your-provider:
+      #         enabled: true
+      #         client-id: "your-client-id"
+      #         client-secret: "your-client-secret"
+      #         scope: "openid,profile,email"
+      #         redirect-uri: "https://your-domain.com/login/oauth2/code/your-provider"
+      #         client-name: "Your OAuth Provider"
+      #         authorization-grant-type: "authorization_code"
+      #     provider:
+      #       your-provider:
+      #         authorization-uri: "https://your-oauth-provider.com/auth"
+      #         token-uri: "https://your-oauth-provider.com/token"
+      #         user-info-uri: "https://your-oauth-provider.com/userinfo"
+      #         jwk-set-uri: "https://your-oauth-provider.com/certs"
+      #         issuer-uri: "https://your-oauth-provider.com"
+      #         user-name-attribute: "preferred_username"
+      
+      # Mail configuration (optional)
+      # Uncomment and configure if you want to enable email functionality
+      # mail:
+      #   host: "smtp.gmail.com"  # SMTP server hostname
+      #   port: 587  # SMTP port (587 for TLS, 465 for SSL, 25 for plain)
+      #   username: "your-email@gmail.com"  # SMTP username
+      #   password: "your-password"  # SMTP password (consider using secrets)
+      #   properties:
+      #     mail:
+      #       smtp:
+      #         auth: true
+      #         starttls:
+      #           enable: true
+      #         ssl:
+      #           trust: "*"
+      
+      # Database configuration
+      datasource:
+        url: "jdbc:postgresql://wisemapping-postgresql-rw:5432/wisemapping"
+        username: "wisemapping"
+        # password is provided via SPRING_DATASOURCE_PASSWORD environment variable from secret
+        driver-class-name: "org.postgresql.Driver"
+        type: "com.zaxxer.hikari.HikariDataSource"
+        hikari:
+          data-source-properties:
+            prepareThreshold: 0
+      
+      # JPA/Hibernate configuration
+      jpa:
+        hibernate:
+          ddl-auto: "validate"
+        properties:
+          hibernate:
+            dialect: "org.hibernate.dialect.PostgreSQLDialect"
+      
+      # SQL initialization
+      sql:
+        init:
+          platform: "postgresql"
+          mode: "always"
+          schema-locations: "classpath:schema-postgresql.sql"
+          data-locations: "classpath:data-postgresql.sql"
+          continue-on-error: false
+    
+    # Application-specific configuration
+    app:
+      # Admin user configuration
+      admin:
+        user: "admin@wisemapping.org"
+      
+      # Mail configuration
+      mail:
+        senderEmail: "noreply@wisemapping.org"
+        enabled: false  # Set to true when SMTP is configured
+      
+      # Security configuration
+      security:
+        oauth2:
+          # Configure your OAuth2 provider here if needed
+          # Example configuration is commented out above
+          enabled: false
+      
+      # Proxy configuration (for enterprise environments)
+      # Uncomment and configure if you're behind a corporate proxy
+      # proxy:
+      #   enabled: true
+      #   http:
+      #     host: "proxy.company.com"  # Replace with your HTTP proxy hostname
+      #     port: 3128  # Replace with your HTTP proxy port
+      #     nonProxyHosts: "localhost|127.0.0.1|*.local"  # Hosts that bypass proxy
+      #   https:
+      #     host: "proxy.company.com"  # Replace with your HTTPS proxy hostname
+      #     port: 3128  # Replace with your HTTPS proxy port
+      #   # Authentication for proxy (optional)
+      #   auth:
+      #     enabled: false
+      #     username: ""  # Proxy username
+      #     password: ""  # Proxy password (consider using secrets)
+      
+      # Site configuration
+      site:
+        ui-base-url: "http://wisemapping.local"
+        api-base-url: "http://wisemapping.local"
+
+# PostgreSQL configuration using CloudNativePG operator
+postgresql:
+  enabled: true
+  
+  # Basic CNPG configuration
+  name: "wisemapping-postgresql"
+  instances: 1  # Use 3 for production high availability
+  
+  # Database initialization
+  database: "wisemapping"
+  username: "wisemapping"
+  
+  # Storage configuration
+  storage:
+    size: "8Gi"
+    # storageClass: ""  # Uncomment and set if you need a specific storage class
+  
+  # Resources (optional - uncomment to set resource limits)
+  # resources:
+  #   requests:
+  #     memory: "256Mi"
+  #     cpu: "250m"
+  #   limits:
+  #     memory: "512Mi"
+  #     cpu: "500m"
+  
+  # PostgreSQL configuration (optional)
+  # postgresql:
+  #   parameters:
+  #     max_connections: "100"
+  #     shared_buffers: "128MB"
+  #     effective_cache_size: "256MB"
+  
+  # Custom SQL to run during initialization (optional)
+  # initSQL:
+  #   - "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
+  #   - "CREATE EXTENSION IF NOT EXISTS pg_trgm;"

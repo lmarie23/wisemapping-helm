@@ -1,0 +1,70 @@
+1. Get the application URL by running these commands:
+{{- if .Values.ingress.enabled }}
+{{- range $host := .Values.ingress.hosts }}
+  {{- range .paths }}
+  https://{{ $host.host }}{{ .path }}
+  {{- end }}
+{{- end }}
+
+   Note: The application is accessible through your configured ingress controller.
+
+{{- else if contains "NodePort" .Values.service.type }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "wisemapping.fullname" . }})
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo http://$NODE_IP:$NODE_PORT
+{{- else if contains "LoadBalancer" .Values.service.type }}
+     NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+           You can watch the status of by running 'kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "wisemapping.fullname" . }}'
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "wisemapping.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+  echo http://$SERVICE_IP:{{ .Values.service.port }}
+{{- else if contains "ClusterIP" .Values.service.type }}
+  export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "wisemapping.name" . }},app.kubernetes.io/instance={{ .Release.Name }}" -o jsonpath="{.items[0].metadata.name}")
+  export CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:$CONTAINER_PORT
+{{- end }}
+
+2. Default login credentials:
+   - User: test@wisemapping.org / password
+   - Admin: admin@wisemapping.org / testAdmin123
+
+3. PostgreSQL database status:
+{{- if .Values.postgresql.enabled }}
+   kubectl get cluster {{ .Values.postgresql.name }} -n {{ .Release.Namespace }}
+{{- else }}
+   PostgreSQL is disabled. Make sure to configure an external database.
+{{- end }}
+
+4. Deployment information:
+   - Namespace: {{ .Release.Namespace }}
+   {{- if .Values.ingress.className }}
+   - Ingress Controller: {{ .Values.ingress.className }}
+   {{- end }}
+   - Image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+
+5. To check the status of your deployment:
+   kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+
+6. Configuration status:
+{{- if .Values.wisemapping.config.app.mail.enabled }}
+   ✓ Mail functionality is ENABLED
+   - SMTP Host: {{ .Values.wisemapping.config.app.mail.host }}
+   - SMTP Port: {{ .Values.wisemapping.config.app.mail.port }}
+   - Sender Email: {{ .Values.wisemapping.config.app.mail.senderEmail }}
+{{- else }}
+   ✗ Mail functionality is DISABLED
+   - To enable: set wisemapping.config.app.mail.enabled=true and configure SMTP settings
+{{- end }}
+
+{{- if and .Values.wisemapping.config.app.proxy .Values.wisemapping.config.app.proxy.enabled }}
+   ✓ Proxy configuration is ENABLED
+   - HTTP Proxy: {{ .Values.wisemapping.config.app.proxy.http.host }}:{{ .Values.wisemapping.config.app.proxy.http.port }}
+   - HTTPS Proxy: {{ .Values.wisemapping.config.app.proxy.https.host }}:{{ .Values.wisemapping.config.app.proxy.https.port }}
+   - Non-proxy hosts: {{ .Values.wisemapping.config.app.proxy.http.nonProxyHosts }}
+{{- else }}
+   ✗ Proxy configuration is DISABLED
+   - To enable: uncomment and configure proxy settings in values.yaml
+{{- end }}
+
+7. To check ingress status:
+   kubectl get ingress -n {{ .Release.Namespace }}

@@ -1,0 +1,223 @@
+# Example values.yaml for WiseMapping production deployment
+# This file demonstrates a production-ready configuration with high availability,
+# security, monitoring, and performance optimizations
+
+# Replica configuration for high availability
+replicaCount: 3
+
+# WiseMapping configuration
+wisemapping:
+  # Optimized Java options for production
+  javaOpts: "-Xmx4096m -Xms2048m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication"
+  
+  config:
+    app:
+      admin:
+        user: "admin@yourdomain.com"
+      
+      mail:
+        enabled: true
+        senderEmail: "noreply@yourdomain.com"
+      
+      site:
+        ui-base-url: "https://wisemapping.yourdomain.com"
+        api-base-url: "https://wisemapping.yourdomain.com"
+
+# Production-grade resource allocation
+resources:
+  limits:
+    cpu: 4000m
+    memory: 6Gi
+  requests:
+    cpu: 1000m
+    memory: 2Gi
+
+# Horizontal Pod Autoscaling
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# Pod security context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1000
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 80
+
+# Ingress with production settings
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    # TLS and security
+    kubernetes.io/tls-acme: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    
+    # Performance optimizations
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    
+    # Security headers
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      add_header X-Frame-Options "SAMEORIGIN" always;
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header X-XSS-Protection "1; mode=block" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self';" always;
+    
+    # Rate limiting
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+  
+  hosts:
+    - host: wisemapping.yourdomain.com
+      paths:
+        - path: /
+          pathType: Prefix
+  
+  tls:
+    - secretName: wisemapping-tls
+      hosts:
+        - wisemapping.yourdomain.com
+
+# PostgreSQL configuration for production
+postgresql:
+  enabled: true
+  name: "wisemapping-postgresql"
+  instances: 3  # High availability with 3 instances
+  
+  database: "wisemapping"
+  username: "wisemapping"
+  
+  # Production storage configuration
+  storage:
+    size: "100Gi"
+    storageClass: "fast-ssd"  # Use high-performance storage class
+  
+  # Resource allocation for database
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+  
+  # PostgreSQL performance tuning
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: "512MB"
+      effective_cache_size: "1536MB"
+      maintenance_work_mem: "128MB"
+      checkpoint_completion_target: "0.9"
+      wal_buffers: "16MB"
+      default_statistics_target: "100"
+      random_page_cost: "1.1"
+      effective_io_concurrency: "200"
+      work_mem: "4MB"
+      min_wal_size: "1GB"
+      max_wal_size: "4GB"
+
+# Node affinity for better distribution
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - wisemapping
+        topologyKey: kubernetes.io/hostname
+
+# Tolerations for dedicated nodes (optional)
+# tolerations:
+# - key: "dedicated"
+#   operator: "Equal"
+#   value: "wisemapping"
+#   effect: "NoSchedule"
+
+# Node selector for dedicated nodes (optional)
+# nodeSelector:
+#   dedicated: wisemapping
+
+# Pod disruption budget for high availability
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+
+# Network policies for security (optional)
+networkPolicy:
+  enabled: true
+  ingress:
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            name: ingress-nginx
+      ports:
+      - protocol: TCP
+        port: 8080
+  egress:
+    - to:
+      - namespaceSelector:
+          matchLabels:
+            name: cnpg-system
+      ports:
+      - protocol: TCP
+        port: 5432
+
+# Monitoring and observability
+monitoring:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    path: /actuator/prometheus
+  
+  # Grafana dashboard
+  grafanaDashboard:
+    enabled: true
+
+# Backup configuration
+backup:
+  enabled: true
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  retention: "30d"
+  storageClass: "standard"
+
+# Security scanning
+securityScanning:
+  enabled: true
+  schedule: "0 3 * * 0"  # Weekly on Sunday at 3 AM
+
+# Production deployment notes:
+# 1. Use external secrets management (e.g., External Secrets Operator)
+# 2. Implement proper backup and disaster recovery procedures
+# 3. Set up monitoring and alerting
+# 4. Configure log aggregation
+# 5. Implement security scanning and vulnerability management
+# 6. Use network policies to restrict traffic
+# 7. Regular security updates and patches
+# 8. Performance monitoring and optimization

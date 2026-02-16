@@ -1,0 +1,28 @@
+apiVersion: v2
+name: wisemapping
+description: A Helm chart for WiseMapping - Web-based mind mapping application with PostgreSQL using CloudNativePG operator
+type: application
+version: 1.0.0
+appVersion: "6.0.6"
+keywords:
+  - wisemapping
+  - mindmapping
+  - mind-map
+  - postgresql
+  - cnpg
+  - collaboration
+  - productivity
+home: https://www.wisemapping.com/
+sources:
+  - https://github.com/wisemapping/wisemapping
+  - https://github.com/wisemapping/wisemapping-helm
+maintainers:
+  - name: WiseMapping Team
+    email: team@wisemapping.org
+    url: https://www.wisemapping.com/
+annotations:
+  category: Productivity
+  licenses: Apache-2.0
+  images: |
+    - name: wisemapping
+      image: wisemapping/wisemapping:6.0.6

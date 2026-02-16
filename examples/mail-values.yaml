@@ -1,0 +1,104 @@
+# Example values.yaml for WiseMapping with mail and proxy configuration
+# This file demonstrates how to configure mail functionality and proxy settings
+
+# WiseMapping configuration
+wisemapping:
+  config:
+    spring:
+      # Mail configuration
+      mail:
+        host: "smtp.gmail.com"  # Replace with your SMTP server
+        port: 587  # SMTP port (587 for TLS, 465 for SSL, 25 for plain)
+        username: "your-email@gmail.com"  # Replace with your SMTP username
+        password: "your-app-password"  # Replace with your SMTP password (use secrets in production)
+        properties:
+          mail:
+            smtp:
+              auth: true
+              starttls:
+                enable: true
+              ssl:
+                trust: "*"
+    
+    app:
+      # Admin user configuration
+      admin:
+        user: "admin@yourdomain.com"
+      
+      # Mail configuration
+      mail:
+        enabled: true
+        senderEmail: "noreply@yourdomain.com"
+      
+      # Proxy configuration (for enterprise environments)
+      proxy:
+        enabled: true
+        http:
+          host: "proxy.company.com"  # Replace with your HTTP proxy hostname
+          port: 3128  # Replace with your HTTP proxy port
+          nonProxyHosts: "localhost|127.0.0.1|*.local|*.company.com"  # Hosts that bypass proxy
+        https:
+          host: "proxy.company.com"  # Replace with your HTTPS proxy hostname
+          port: 3128  # Replace with your HTTPS proxy port
+        # Uncomment and configure if proxy requires authentication
+        # auth:
+        #   enabled: true
+        #   username: "your-proxy-username"
+        #   password: "your-proxy-password"  # Use secrets in production
+      
+      # Site configuration
+      site:
+        ui-base-url: "https://wisemapping.yourdomain.com"  # Replace with your domain
+        api-base-url: "https://wisemapping.yourdomain.com"  # Replace with your domain
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: "nginx"  # or your preferred ingress class
+  annotations:
+    kubernetes.io/tls-acme: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  hosts:
+    - host: wisemapping.yourdomain.com  # Replace with your domain
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: wisemapping-tls
+      hosts:
+        - wisemapping.yourdomain.com
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+  name: "wisemapping-postgresql"
+  instances: 1  # Use 3 for production
+  database: "wisemapping"
+  username: "wisemapping"
+  storage:
+    size: "20Gi"  # Larger storage for production
+
+# Resources configuration
+resources:
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+  requests:
+    cpu: 500m
+    memory: 1Gi
+
+# Security note:
+# For production deployments, it's recommended to use Kubernetes secrets
+# instead of storing sensitive values directly in values.yaml:
+#
+# 1. Create secrets for mail:
+#    kubectl create secret generic wisemapping-mail-secret \
+#      --from-literal=password=your-smtp-password
+#
+# 2. Create secrets for proxy (if needed):
+#    kubectl create secret generic wisemapping-proxy-secret \
+#      --from-literal=password=your-proxy-password
+#
+# 3. Remove the password values from this file
+#
+# 4. The Helm chart will automatically use the secrets when they exist
